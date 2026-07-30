@@ -77,6 +77,8 @@ def get_name_in_module(
 
 
 def pascal_case(s: str) -> str:
-    return "".join(
-        a[0].upper() + a[1:] for a in re.split("([^a-zA-Z0-9])", s) if a.isalnum()
-    )
+    """Convert a string to PascalCase."""
+    # Split the string into words based on non-alphanumeric characters
+    words = re.split(r'\W+', s)
+    # Capitalize each word and join them together
+    return ''.join(word.capitalize() for word in words if word)
