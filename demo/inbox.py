@@ -114,25 +114,20 @@ class FollowersAggregator(AggregatorInterface[FollowedEvent]):
             )
             for e in self.events
         ]
-
-
-class Inbox:
-
-    def __init__(self, user: User, repo: RepoInterface) -> None:
-        self.user = user
-        self.repo = repo
-        self.events = self.repo.get_inbox_events_for_user_id(self.user.id)
-
     def aggregate(self):
-        aggregators: List[AggregatorInterface] = [
-            CommentsAggregator(self.repo),
-            LikesAggregator(self.repo),
-            FollowersAggregator(self.repo),
-        ]
-        aggregators_by_type: Dict[EventType, List[AggregatorInterface]] = {}
-        for agg in aggregators:
-            aggregators_by_type.setdefault(agg.type, []).append(agg)
+        """Aggregate events and return a sorted list of AggregatedItem objects."""
+        # Add each event to the appropriate aggregator(s) based on its type
+        for event in self.events:
+            for aggregator in aggregators_by_type.get(event.type, []):
+                aggregator.add(event)
 
+        # Aggregate items from all aggregators and sort them by published date
+        items = chain.from_iterable(
+            agg.aggregate() for agg in chain.from_iterable(aggregators_by_type.values())
+        )
+
+        # Return the sorted list of aggregated items
+        return sorted(items, key=attrgetter("published"), reverse=True)
         for event in self.events:
             for aggregator in aggregators_by_type.get(event.type, []):
                 aggregator.add(event)
