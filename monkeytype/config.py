@@ -88,14 +88,13 @@ LIB_PATHS = tuple(pathlib.Path(p).resolve() for p in lib_paths if p is not None)
 
 
 def _startswith(a: pathlib.Path, b: pathlib.Path) -> bool:
-    try:
-        return bool(a.relative_to(b))
-    except ValueError:
-        return False
-
-
-@functools.lru_cache(maxsize=8192)
-def default_code_filter(code: CodeType) -> bool:
+    """Check if path `a` starts with path `b`."""
+    # Resolve both paths to their absolute forms
+    a_resolved = a.resolve()
+    b_resolved = b.resolve()
+    
+    # Check if the resolved path of `a` starts with the resolved path of `b`
+    return str(a_resolved).startswith(str(b_resolved))
     """A CodeFilter to exclude stdlib and site-packages."""
     # Filter code without a source file
     if not code.co_filename or code.co_filename[0] == "<":
