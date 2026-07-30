@@ -25,27 +25,18 @@ def get_func_in_module(module: str, qualname: str) -> Callable[..., Any]:
         NameLookupError if we can't find the named function
         InvalidTypeError if we the name isn't a function
     """
-    func = get_name_in_module(module, qualname)
-    func = inspect.unwrap(func)
-    if isinstance(func, types.MethodType):
-        func = func.__func__
-    elif isinstance(func, property):
-        if func.fget is not None:
-            if (func.fset is None) and (func.fdel is None):
-                func = func.fget
-            else:
-                raise InvalidTypeError(
-                    f"Property {module}.{qualname} has setter or deleter."
-                )
-        else:
-            raise InvalidTypeError(f"Property {module}.{qualname} is missing getter")
-    elif cached_property and isinstance(func, cached_property):
-        func = func.func
-    elif not isinstance(func, (types.FunctionType, types.BuiltinFunctionType)):
-        raise InvalidTypeError(
-            f"{module}.{qualname} is of type '{type(func)}', not function."
-        )
-    return func  # type: ignore[no-any-return]
+    try:
+        # Retrieve the object using the helper function
+        obj = get_name_in_module(module, qualname)
+    except NameLookupError:
+        # Re-raise the exception if the object cannot be found
+        raise NameLookupError(f"Cannot find function '{qualname}' in module '{module}'")
+    
+    # Check if the retrieved object is a function
+    if not inspect.isfunction(obj):
+        raise InvalidTypeError(f"'{qualname}' in module '{module}' is not a function")
+    
+    return obj
 
 
 def get_name_in_module(
